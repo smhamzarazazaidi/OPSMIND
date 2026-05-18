@@ -248,54 +248,68 @@ class _InputSelectionScreenState extends State<InputSelectionScreen> {
           
           // Bottom Footer
           Container(
-            padding: EdgeInsets.all(isMobile ? 20 : 40),
+            padding: EdgeInsets.symmetric(
+              horizontal: isMobile ? 16 : 40,
+              vertical: isMobile ? 12 : 24,
+            ),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              border: Border(top: BorderSide(color: AppColors.surfaceVariant)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.1),
+                  blurRadius: 10,
+                  offset: const Offset(0, -2),
+                )
+              ],
+              border: Border(top: BorderSide(color: AppColors.surfaceVariant, width: 0.5)),
             ),
-            child: isMobile
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'PIPELINE STATUS',
-                            style: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 11),
+            child: SafeArea(
+              top: false,
+              child: isMobile
+                  ? Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'PIPELINE STATUS',
+                                style: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 10, color: AppColors.textSecondary),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                hasData ? 'READY' : 'AWAITING INPUTS',
+                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  color: hasData ? AppColors.success : AppColors.textSecondary,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            hasData ? 'SOURCES CONSOLIDATED. READY.' : 'AWAITING OPERATIONAL INPUTS...',
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: hasData ? AppColors.success : AppColors.textSecondary,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Pulse(
-                        infinite: hasData,
-                        animate: hasData,
-                        child: SizedBox(
-                          width: double.infinity,
+                        ),
+                        const SizedBox(width: 12),
+                        Pulse(
+                          infinite: hasData,
+                          animate: hasData,
                           child: ElevatedButton(
                             onPressed: hasData ? () {
                               context.read<PipelineProvider>().runPipeline();
                               Navigator.pushNamed(context, '/pipeline');
                             } : null,
                             style: ElevatedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                               backgroundColor: hasData ? AppColors.accent2 : AppColors.surfaceVariant,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             ),
-                            child: const Text('INITIALIZE PIPELINE', style: TextStyle(fontSize: 12)),
+                            child: const Text('INITIALIZE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                           ),
                         ),
-                      ),
-                    ],
-                  )
-                : Row(
+                      ],
+                    )
+                  : Row(
                     children: [
                       Expanded(
                         child: Column(
@@ -332,6 +346,7 @@ class _InputSelectionScreenState extends State<InputSelectionScreen> {
                       ),
                     ],
                   ),
+            ),
           ),
         ],
       ),

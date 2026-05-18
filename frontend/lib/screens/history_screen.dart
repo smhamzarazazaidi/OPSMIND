@@ -116,7 +116,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                       width: double.infinity,
                                       child: OutlinedButton(
                                         onPressed: () {
-                                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Loading archived report...")));
+                                          context.read<PipelineProvider>().loadArchivedSession(item);
+                                          Navigator.pushNamed(context, '/pipeline');
                                         },
                                         style: OutlinedButton.styleFrom(
                                           side: BorderSide(color: AppColors.surfaceVariant),
@@ -169,7 +170,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                     const SizedBox(width: 20),
                                     OutlinedButton(
                                       onPressed: () {
-                                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Loading archived report...")));
+                                        context.read<PipelineProvider>().loadArchivedSession(item);
+                                        Navigator.pushNamed(context, '/pipeline');
                                       },
                                       style: OutlinedButton.styleFrom(
                                         side: BorderSide(color: AppColors.surfaceVariant),

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../theme.dart';
 import '../providers/pipeline_provider.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 
 class ChatPanel extends StatefulWidget {
   const ChatPanel({super.key});
@@ -120,9 +121,11 @@ class _ChatPanelState extends State<ChatPanel> {
                         color: isUser ? AppColors.accent1.withValues(alpha: 0.3) : AppColors.surfaceVariant,
                       ),
                     ),
-                    child: Text(
-                      msg["text"] ?? "", 
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.5),
+                    child: MarkdownBody(
+                      data: msg["text"] ?? "",
+                      styleSheet: MarkdownStyleSheet(
+                        p: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.5, color: isUser ? AppColors.textPrimary : AppColors.textSecondary),
+                      ),
                     ),
                   ),
                 );

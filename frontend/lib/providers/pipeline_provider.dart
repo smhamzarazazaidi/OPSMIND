@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
+import 'dart:async';
 import 'package:http/http.dart' as http;
 
 class MetricState {
@@ -277,6 +278,33 @@ class PipelineProvider with ChangeNotifier {
     _logs.add(AgentLog(agent: "System", message: "Establishing secure link to OpsMind Backend...", timestamp: DateTime.now().toIso8601String(), status: "info"));
     notifyListeners();
 
+    int simulatedStep = 0;
+    final List<Map<String, String>> simulatedLogs = [
+      {"agent": "Input Agent", "msg": "Parsing and consolidating unstructured document inputs..."},
+      {"agent": "Contradiction Agent", "msg": "Analyzing contradictions and resolving information conflicts..."},
+      {"agent": "Insight Agent", "msg": "Extracting high-level operational insights and risks..."},
+      {"agent": "Impact Agent", "msg": "Simulating systemic operational impacts and business risks..."},
+      {"agent": "Planning Agent", "msg": "Generating prioritized operational action plan and workplan..."},
+      {"agent": "Constraint Agent", "msg": "Validating plans against system rules and safety policies..."},
+      {"agent": "Execution Agent", "msg": "Testing action chain viability and simulating dry-run execution..."},
+      {"agent": "Recovery Agent", "msg": "Calculating post-execution recovery metrics and states..."},
+    ];
+
+    final simTimer = Timer.periodic(const Duration(milliseconds: 1400), (timer) {
+      if (simulatedStep < 8 && _isLoading) {
+        simulatedStep++;
+        _currentStep = simulatedStep;
+        final currentSim = simulatedLogs[simulatedStep - 1];
+        _logs.add(AgentLog(
+          agent: currentSim["agent"]!,
+          message: "[SYSTEM] ${currentSim["msg"]}",
+          timestamp: DateTime.now().toIso8601String(),
+          status: "info",
+        ));
+        notifyListeners();
+      }
+    });
+
     try {
       debugPrint("PIPELINE: Sending POST request to backend...");
       _logs.add(AgentLog(agent: "System", message: "[POST] Dispatching mission data to reasoning pipeline...", timestamp: DateTime.now().toIso8601String(), status: "info"));
@@ -295,6 +323,8 @@ class PipelineProvider with ChangeNotifier {
         onTimeout: () => throw Exception('PIPELINE TIMEOUT: LLM reasoning took longer than 5 minutes.'),
       );
 
+      simTimer.cancel();
+
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         _currentSessionId = data['session_id'];
@@ -306,60 +336,78 @@ class PipelineProvider with ChangeNotifier {
         final List<dynamic> rawLogs = data['logs'];
         final List<dynamic> rawTraces = data['traces'];
         
-        for (var i = 0; i < rawLogs.length; i++) {
-          await Future.delayed(const Duration(milliseconds: 300));
-          _logs.add(AgentLog.fromJson(rawLogs[i]));
-          
-          String agent = rawLogs[i]['agent'];
-          
-          // Match traces to agent steps
-          var relevantTraces = rawTraces.where((t) => t['agent'] == agent).toList();
-          for (var t in relevantTraces) {
-             if (!_traces.any((existing) => existing.agent == agent && existing.thought == t['thought'])) {
-               _traces.add(AgentTrace.fromJson(t));
-             }
-          }
+        // Load data instantly instead of delaying
+        _contradictions = (data['contradictions'] as List).map((e) => Contradiction.fromJson(e)).toList();
+        _insights = (data['insights'] as List).map((e) => Insight.fromJson(e)).toList();
+        _impactAnalysis = data['impact_analysis'];
+        _plan = (data['plan'] as List).map((e) => ActionItem.fromJson(e)).toList();
+        _constraints = List<Map<String, dynamic>>.from(data['constraint_results'] ?? []);
+        _metricsAfter = MetricState.fromJson(data['metrics_after']);
+        _healthScore = (data['final_state']?['operational_health'] ?? 0.94).toDouble();
+        _stateChangeRecord = data['state_change_record'] as Map<String, dynamic>?;
 
-          if (agent == "Input Agent") {
-            _currentStep = 1;
-          } else if (agent == "Contradiction Agent") {
-            _currentStep = 2;
-            _contradictions = (data['contradictions'] as List).map((e) => Contradiction.fromJson(e)).toList();
-          } else if (agent == "Insight Agent") {
-            _currentStep = 3;
-            _insights = (data['insights'] as List).map((e) => Insight.fromJson(e)).toList();
-          } else if (agent == "Impact Agent") {
-            _currentStep = 4;
-            _impactAnalysis = data['impact_analysis'];
-          } else if (agent == "Planning Agent") {
-            _currentStep = 5;
-            _plan = (data['plan'] as List).map((e) => ActionItem.fromJson(e)).toList();
-          } else if (agent == "Constraint Agent") {
-            _currentStep = 6;
-            _constraints = List<Map<String, dynamic>>.from(data['constraint_results'] ?? []);
-          } else if (agent == "Execution Agent") {
-            _currentStep = 7;
-          } else if (agent == "Recovery Agent") {
-            _currentStep = 8;
-            _metricsAfter = MetricState.fromJson(data['metrics_after']);
-            _healthScore = (data['final_state']?['operational_health'] ?? 0.94).toDouble();
-            _stateChangeRecord = data['state_change_record'] as Map<String, dynamic>?;
-          }
-          
-          notifyListeners();
+        for (var rawLog in rawLogs) {
+          _logs.add(AgentLog.fromJson(rawLog));
         }
+        for (var t in rawTraces) {
+          if (!_traces.any((existing) => existing.agent == t['agent'] && existing.thought == t['thought'])) {
+            _traces.add(AgentTrace.fromJson(t));
+          }
+        }
+        
         _currentStep = 9; // Complete
-      }
-      if (response.statusCode != 200) {
+      } else {
         throw Exception("Backend returned status ${response.statusCode}: ${response.body}");
       }
     } catch (e) {
       debugPrint("Pipeline Error: $e");
+      simTimer.cancel();
       _logs.add(AgentLog(agent: "System", message: "CRITICAL PIPELINE ERROR: $e", timestamp: DateTime.now().toIso8601String(), status: "error"));
     } finally {
       _isLoading = false;
+      simTimer.cancel();
       notifyListeners();
     }
+  }
+
+  void loadArchivedSession(Map<String, dynamic> data) {
+    _isLoading = false;
+    _logs = [];
+    _traces = [];
+    
+    _currentSessionId = data['session_id'];
+    _chatMessages = [];
+    
+    _workplan = List<String>.from(data['workplan'] ?? []);
+    if (data['metrics_before'] != null) {
+      _metricsBefore = MetricState.fromJson(data['metrics_before']);
+    }
+    
+    _contradictions = (data['contradictions'] as List?)?.map((e) => Contradiction.fromJson(e)).toList() ?? [];
+    _insights = (data['insights'] as List?)?.map((e) => Insight.fromJson(e)).toList() ?? [];
+    _impactAnalysis = data['impact_analysis'] ?? "";
+    _plan = (data['plan'] as List?)?.map((e) => ActionItem.fromJson(e)).toList() ?? [];
+    _constraints = List<Map<String, dynamic>>.from(data['constraint_results'] ?? []);
+    if (data['metrics_after'] != null) {
+      _metricsAfter = MetricState.fromJson(data['metrics_after']);
+    }
+    _healthScore = (data['final_state']?['operational_health'] ?? data['operational_health'] ?? 0.94).toDouble();
+    _stateChangeRecord = data['state_change_record'] as Map<String, dynamic>?;
+
+    final List<dynamic> rawLogs = data['logs'] ?? [];
+    for (var rawLog in rawLogs) {
+      _logs.add(AgentLog.fromJson(rawLog));
+    }
+    
+    final List<dynamic> rawTraces = data['traces'] ?? [];
+    for (var t in rawTraces) {
+      if (!_traces.any((existing) => existing.agent == t['agent'] && existing.thought == t['thought'])) {
+        _traces.add(AgentTrace.fromJson(t));
+      }
+    }
+    
+    _currentStep = 9; // Skip right to the outcome stage
+    notifyListeners();
   }
 
   Future<void> executeAction(int index) async {

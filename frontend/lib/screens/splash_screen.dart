@@ -73,6 +73,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                   delay: const Duration(milliseconds: 500),
                   child: Text(
                     'Autonomous Operational Intelligence',
+                    textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w400,
                       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),

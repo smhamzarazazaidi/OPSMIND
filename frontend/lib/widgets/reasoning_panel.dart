@@ -4,8 +4,8 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:animate_do/animate_do.dart';
 import '../theme.dart';
 import '../providers/pipeline_provider.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import 'system_state_dashboard.dart';
-import 'typing_text.dart';
 import 'action_table.dart';
 
 class ReasoningPanel extends StatelessWidget {
@@ -23,13 +23,17 @@ class ReasoningPanel extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const SizedBox(height: 80),
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.accent1.withValues(alpha: 0.2), width: 2),
+              Spin(
+                infinite: true,
+                duration: const Duration(seconds: 2),
+                child: Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.accent1.withValues(alpha: 0.2), width: 2),
+                  ),
+                  child: Icon(LucideIcons.loader2, size: 48, color: AppColors.accent1),
                 ),
-                child: Icon(LucideIcons.loader2, size: 48, color: AppColors.accent1),
               ),
               const SizedBox(height: 32),
               Text(
@@ -254,7 +258,12 @@ class ReasoningPanel extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            TypingText(text: c.conflict, style: Theme.of(context).textTheme.bodyMedium),
+            MarkdownBody(
+              data: c.conflict,
+              styleSheet: MarkdownStyleSheet(
+                p: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
             const SizedBox(height: 16),
             Text(
               "RESOLUTION LOGIC:",
@@ -342,7 +351,12 @@ class ReasoningPanel extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      TypingText(text: insight.description, style: Theme.of(context).textTheme.bodyMedium),
+                      MarkdownBody(
+                        data: insight.description,
+                        styleSheet: MarkdownStyleSheet(
+                          p: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ),
                       const SizedBox(height: 16),
                       if (MediaQuery.of(context).size.width < 600)
                         Column(
@@ -438,9 +452,11 @@ class ReasoningPanel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          TypingText(
-            text: analysis,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.6),
+          MarkdownBody(
+            data: analysis,
+            styleSheet: MarkdownStyleSheet(
+              p: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.6),
+            ),
           ),
         ],
       ),
