@@ -11,7 +11,7 @@ from graph import run_ops_pipeline, call_llm, create_ops_graph
 from motor.motor_asyncio import AsyncIOMotorClient
 # pyrefly: ignore [missing-import]
 from passlib.context import CryptContext
-from jose import JWTError, jwt
+from jose import JWTError, jwt  # type: ignore
 import os
 from dotenv import load_dotenv
 
