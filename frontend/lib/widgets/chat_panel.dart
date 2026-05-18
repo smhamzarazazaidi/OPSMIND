@@ -13,32 +13,39 @@ class ChatPanel extends StatefulWidget {
 
 class _ChatPanelState extends State<ChatPanel> {
   final TextEditingController _controller = TextEditingController();
-  final List<Map<String, String>> _messages = [];
   bool _isTyping = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<PipelineProvider>().fetchChatHistory();
+    });
+  }
 
   void _handleSend() async {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
 
     setState(() {
-      _messages.add({"role": "user", "text": text});
       _controller.clear();
       _isTyping = true;
     });
 
     final provider = context.read<PipelineProvider>();
-    final response = await provider.sendChatMessage(text);
+    await provider.sendChatMessage(text);
 
     if (!mounted) return;
 
     setState(() {
-      _messages.add({"role": "ai", "text": response});
       _isTyping = false;
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<PipelineProvider>();
+    
     return Material(
       type: MaterialType.transparency,
       child: Container(
@@ -96,9 +103,9 @@ class _ChatPanelState extends State<ChatPanel> {
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.all(24),
-              itemCount: _messages.length,
+              itemCount: provider.chatMessages.length,
               itemBuilder: (context, index) {
-                final msg = _messages[index];
+                final msg = provider.chatMessages[index];
                 final isUser = msg["role"] == "user";
                 return Align(
                   alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,

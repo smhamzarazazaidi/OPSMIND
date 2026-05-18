@@ -194,6 +194,7 @@ class _InputSelectionScreenState extends State<InputSelectionScreen> {
   @override
   Widget build(BuildContext context) {
     bool hasData = _uploadStates.values.any((s) => s['status'] == 'extracted');
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -207,14 +208,14 @@ class _InputSelectionScreenState extends State<InputSelectionScreen> {
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 20),
+              padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 40, vertical: 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   FadeInDown(
                     child: Text(
                       'Operational Ingestion Hub',
-                      style: Theme.of(context).textTheme.displayMedium,
+                      style: Theme.of(context).textTheme.displayMedium?.copyWith(fontSize: isMobile ? 24 : null),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -222,13 +223,13 @@ class _InputSelectionScreenState extends State<InputSelectionScreen> {
                     delay: const Duration(milliseconds: 100),
                     child: Text(
                       'Select and initialize data sources to populate the mission context.',
-                      style: Theme.of(context).textTheme.bodyLarge,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: isMobile ? 14 : null),
                     ),
                   ),
-                  const SizedBox(height: 48),
+                  const SizedBox(height: 32),
                   Wrap(
-                    spacing: 24,
-                    runSpacing: 24,
+                    spacing: 20,
+                    runSpacing: 20,
                     children: _sourceTypes.map((source) {
                       return FadeInUp(
                         delay: Duration(milliseconds: 200 + (_sourceTypes.indexOf(source) * 50)),
@@ -247,48 +248,90 @@ class _InputSelectionScreenState extends State<InputSelectionScreen> {
           
           // Bottom Footer
           Container(
-            padding: const EdgeInsets.all(40),
+            padding: EdgeInsets.all(isMobile ? 20 : 40),
             decoration: BoxDecoration(
               color: AppColors.surface,
               border: Border(top: BorderSide(color: AppColors.surfaceVariant)),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            child: isMobile
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        'PIPELINE STATUS',
-                        style: Theme.of(context).textTheme.labelLarge,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'PIPELINE STATUS',
+                            style: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 11),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            hasData ? 'SOURCES CONSOLIDATED. READY.' : 'AWAITING OPERATIONAL INPUTS...',
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: hasData ? AppColors.success : AppColors.textSecondary,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        hasData ? 'SOURCES CONSOLIDATED. READY FOR MISSION INITIALIZATION.' : 'AWAITING OPERATIONAL INPUTS...',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: hasData ? AppColors.success : AppColors.textSecondary,
+                      const SizedBox(height: 16),
+                      Pulse(
+                        infinite: hasData,
+                        animate: hasData,
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: hasData ? () {
+                              context.read<PipelineProvider>().runPipeline();
+                              Navigator.pushNamed(context, '/pipeline');
+                            } : null,
+                            style: ElevatedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              backgroundColor: hasData ? AppColors.accent2 : AppColors.surfaceVariant,
+                            ),
+                            child: const Text('INITIALIZE PIPELINE', style: TextStyle(fontSize: 12)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'PIPELINE STATUS',
+                              style: Theme.of(context).textTheme.labelLarge,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              hasData ? 'SOURCES CONSOLIDATED. READY FOR MISSION INITIALIZATION.' : 'AWAITING OPERATIONAL INPUTS...',
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: hasData ? AppColors.success : AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Pulse(
+                        infinite: hasData,
+                        animate: hasData,
+                        child: ElevatedButton(
+                          onPressed: hasData ? () {
+                            context.read<PipelineProvider>().runPipeline();
+                            Navigator.pushNamed(context, '/pipeline');
+                          } : null,
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 24),
+                            backgroundColor: hasData ? AppColors.accent2 : AppColors.surfaceVariant,
+                          ),
+                          child: const Text('INITIALIZE AUTONOMOUS PIPELINE'),
                         ),
                       ),
                     ],
                   ),
-                ),
-                Pulse(
-                  infinite: hasData,
-                  animate: hasData,
-                  child: ElevatedButton(
-                    onPressed: hasData ? () {
-                      context.read<PipelineProvider>().runPipeline();
-                      Navigator.pushNamed(context, '/pipeline');
-                    } : null,
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 24),
-                      backgroundColor: hasData ? AppColors.accent2 : AppColors.surfaceVariant,
-                    ),
-                    child: const Text('INITIALIZE AUTONOMOUS PIPELINE'),
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),
@@ -323,7 +366,7 @@ class _SourceCardState extends State<_SourceCard> {
         onTap: widget.onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 300),
-          width: 320,
+          width: MediaQuery.of(context).size.width < 450 ? double.infinity : 320,
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
             color: isDone ? AppColors.accent2.withValues(alpha: 0.05) : AppColors.surface,

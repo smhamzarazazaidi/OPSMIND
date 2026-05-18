@@ -186,7 +186,7 @@ class ReasoningPanel extends StatelessWidget {
       runSpacing: 12,
       children: provider.rawInputData.entries.map((entry) {
         return Container(
-          width: 300,
+          width: MediaQuery.of(context).size.width < 400 ? double.infinity : 300,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: AppColors.surface,
@@ -243,9 +243,13 @@ class ReasoningPanel extends StatelessWidget {
               children: [
                 const Icon(LucideIcons.alertCircle, color: AppColors.error, size: 18),
                 const SizedBox(width: 12),
-                Text(
-                  "CONFLICT DETECTED: ${c.sourceA} vs ${c.sourceB}",
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 14, color: AppColors.error),
+                Expanded(
+                  child: Text(
+                    "CONFLICT DETECTED: ${c.sourceA} vs ${c.sourceB}",
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 14, color: AppColors.error),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                  ),
                 ),
               ],
             ),
@@ -315,10 +319,15 @@ class ReasoningPanel extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            insight.title,
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 16),
+                          Expanded(
+                            child: Text(
+                              insight.title,
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 16),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
                           ),
+                          const SizedBox(width: 12),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
@@ -335,10 +344,11 @@ class ReasoningPanel extends StatelessWidget {
                       const SizedBox(height: 12),
                       TypingText(text: insight.description, style: Theme.of(context).textTheme.bodyMedium),
                       const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
+                      if (MediaQuery.of(context).size.width < 600)
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text("OPERATIONAL MEANING", style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 8, color: AppColors.textSecondary)),
@@ -346,24 +356,55 @@ class ReasoningPanel extends StatelessWidget {
                                 Text(insight.operationalMeaning, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11)),
                               ],
                             ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: AppColors.background,
-                              borderRadius: BorderRadius.circular(8),
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppColors.background,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text("AFFECTED AREA", style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 8, color: AppColors.textSecondary)),
+                                  const SizedBox(height: 4),
+                                  Text(insight.affectedArea, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.accent2, fontWeight: FontWeight.bold)),
+                                ],
+                              ),
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text("AFFECTED AREA", style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 8, color: AppColors.textSecondary)),
-                                const SizedBox(height: 4),
-                                Text(insight.affectedArea, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.accent2, fontWeight: FontWeight.bold)),
-                              ],
+                          ],
+                        )
+                      else
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text("OPERATIONAL MEANING", style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 8, color: AppColors.textSecondary)),
+                                  const SizedBox(height: 4),
+                                  Text(insight.operationalMeaning, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11)),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                            const SizedBox(width: 12),
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppColors.background,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text("AFFECTED AREA", style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 8, color: AppColors.textSecondary)),
+                                  const SizedBox(height: 4),
+                                  Text(insight.affectedArea, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.accent2, fontWeight: FontWeight.bold)),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                     ],
                   ),
                 ),
@@ -435,7 +476,7 @@ class ReasoningPanel extends StatelessWidget {
         IconData icon = c['status'] == 'PASS' ? LucideIcons.checkCircle2 : (c['status'] == 'FAIL' ? LucideIcons.xCircle : LucideIcons.alertTriangle);
         
         return Container(
-          width: 380,
+          width: MediaQuery.of(context).size.width < 460 ? double.infinity : 380,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: color.withValues(alpha: 0.05),

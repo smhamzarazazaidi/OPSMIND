@@ -192,6 +192,12 @@ class PipelineProvider with ChangeNotifier {
   List<dynamic> _history = [];
   List<dynamic> get history => _history;
 
+  String? _currentSessionId;
+  String? get currentSessionId => _currentSessionId;
+
+  List<Map<String, String>> _chatMessages = [];
+  List<Map<String, String>> get chatMessages => _chatMessages;
+
   final Map<String, String> _rawInputData = {};
   Map<String, String> get rawInputData => _rawInputData;
 
@@ -232,10 +238,10 @@ class PipelineProvider with ChangeNotifier {
   }
 
   Future<void> fetchHistory() async {
-    if (_username == null) return;
+    final activeUser = _username ?? 'anonymous';
     try {
       final response = await http.get(
-        Uri.parse('http://localhost:8080/history?username=$_username'),
+        Uri.parse('http://localhost:8080/history?username=$activeUser'),
       );
       if (response.statusCode == 200) {
         _history = jsonDecode(response.body);
@@ -291,6 +297,8 @@ class PipelineProvider with ChangeNotifier {
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
+        _currentSessionId = data['session_id'];
+        _chatMessages = [];
         
         _workplan = List<String>.from(data['workplan']);
         _metricsBefore = MetricState.fromJson(data['metrics_before']);
@@ -388,7 +396,31 @@ class PipelineProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> fetchChatHistory() async {
+    final activeUser = _username ?? 'anonymous';
+    final activeSession = _currentSessionId ?? 'default_session';
+    try {
+      final response = await http.get(
+        Uri.parse('http://localhost:8080/chat/history?username=$activeUser&session_id=$activeSession'),
+      );
+      if (response.statusCode == 200) {
+        final List<dynamic> raw = jsonDecode(response.body);
+        _chatMessages = [];
+        for (var item in raw) {
+          _chatMessages.add({"role": "user", "text": item["question"] ?? ""});
+          _chatMessages.add({"role": "ai", "text": item["answer"] ?? ""});
+        }
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint("Error fetching chat history: $e");
+    }
+  }
+
   Future<String> sendChatMessage(String question) async {
+    _chatMessages.add({"role": "user", "text": question});
+    notifyListeners();
+
     try {
       // Build context from current state
       String context = "Overall Analysis: $_impactAnalysis\n\n";
@@ -402,17 +434,28 @@ class PipelineProvider with ChangeNotifier {
         body: jsonEncode({
           'question': question,
           'context': context,
+          'username': _username ?? 'anonymous',
+          'session_id': _currentSessionId ?? 'default_session',
         }),
       );
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        return data['answer'];
+        final answer = data['answer'] ?? "No response";
+        _chatMessages.add({"role": "ai", "text": answer});
+        notifyListeners();
+        return answer;
       } else {
-        return "Error: ${response.body}";
+        final err = "Error: ${response.body}";
+        _chatMessages.add({"role": "ai", "text": err});
+        notifyListeners();
+        return err;
       }
     } catch (e) {
-      return "Chat Error: $e";
+      final err = "Chat Error: $e";
+      _chatMessages.add({"role": "ai", "text": err});
+      notifyListeners();
+      return err;
     }
   }
 }

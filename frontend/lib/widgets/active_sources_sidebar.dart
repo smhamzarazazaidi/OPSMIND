@@ -59,12 +59,22 @@ class _ActiveSourcesSidebarState extends State<ActiveSourcesSidebar> {
                 mainAxisAlignment: _isExpanded ? MainAxisAlignment.spaceBetween : MainAxisAlignment.center,
                 children: [
                   if (_isExpanded)
-                    Row(
-                      children: [
-                        Icon(LucideIcons.database, size: 16, color: AppColors.accent2),
-                        const SizedBox(width: 8),
-                        Text('ACTIVE SOURCES', style: Theme.of(context).textTheme.labelLarge),
-                      ],
+                    Expanded(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(LucideIcons.database, size: 16, color: AppColors.accent2),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'ACTIVE SOURCES',
+                              style: Theme.of(context).textTheme.labelLarge,
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   Icon(
                     _isExpanded ? LucideIcons.chevronRight : LucideIcons.database,
@@ -131,7 +141,14 @@ class _ActiveSourcesSidebarState extends State<ActiveSourcesSidebar> {
                           children: [
                             Icon(_getIconForSource(id), size: 16, color: AppColors.accent1),
                             const SizedBox(width: 8),
-                            Text(id, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.textPrimary)),
+                            Expanded(
+                              child: Text(
+                                id,
+                                style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.textPrimary),
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 8),

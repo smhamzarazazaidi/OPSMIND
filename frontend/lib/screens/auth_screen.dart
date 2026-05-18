@@ -73,8 +73,8 @@ class _AuthScreenState extends State<AuthScreen> {
         child: SingleChildScrollView(
           child: FadeInDown(
             child: Container(
-              width: 450,
-              padding: const EdgeInsets.all(40),
+              width: MediaQuery.of(context).size.width < 500 ? MediaQuery.of(context).size.width - 32 : 450,
+              padding: EdgeInsets.all(MediaQuery.of(context).size.width < 500 ? 20 : 40),
               decoration: BoxDecoration(
                 color: AppColors.surface.withValues(alpha: 0.9),
                 borderRadius: BorderRadius.circular(24),

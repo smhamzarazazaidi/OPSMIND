@@ -263,6 +263,19 @@ async def format_and_save_pipeline_response(result: Dict[str, Any], username: st
             cost_efficiency=safe_float(m.get('cost_efficiency', 0.0))
         )
 
+    def clean_evidence(evidence_list):
+        if not isinstance(evidence_list, list):
+            return []
+        cleaned = []
+        for e in evidence_list:
+            if isinstance(e, dict):
+                cleaned.append(", ".join(f"{k}: {v}" for k, v in e.items()))
+            elif isinstance(e, list):
+                cleaned.append(", ".join(str(x) for x in e))
+            else:
+                cleaned.append(str(e))
+        return cleaned
+
     response = PipelineResponse(
         session_id=f"session_{int(datetime.now().timestamp())}",
         metrics_before=safe_metric(result.get('metrics_before')),
@@ -274,7 +287,7 @@ async def format_and_save_pipeline_response(result: Dict[str, Any], username: st
             affected_business_area=str(i.get('affected_business_area', '')),
             confidence=safe_float(i.get('confidence', 0.0)),
             category=str(i.get('category', 'General')),
-            evidence=list(i.get('evidence', []))
+            evidence=clean_evidence(i.get('evidence', []))
         ) for i in result.get('insights', []) if isinstance(i, dict)],
         contradictions=[Contradiction(
             source_a=str(c.get('source_a', '')),
@@ -303,7 +316,7 @@ async def format_and_save_pipeline_response(result: Dict[str, Any], username: st
         traces=[AgentTrace(
             agent=str(t.get('agent', 'Unknown')),
             thought=str(t.get('thought', '')),
-            evidence=list(t.get('evidence', [])),
+            evidence=clean_evidence(t.get('evidence', [])),
             confidence=safe_float(t.get('confidence', 0.0)),
             decision_logic=str(t.get('decision_logic', ''))
         ) for t in result.get('traces', []) if isinstance(t, dict)],
@@ -437,11 +450,26 @@ async def stream_pipeline(websocket: WebSocket):
         except:
             pass
 
+@app.get("/chat/history")
+async def get_chat_history(username: str, session_id: str):
+    try:
+        cursor = db.chat_history.find({"username": username, "session_id": session_id}).sort("timestamp", 1)
+        history = await cursor.to_list(length=100)
+        for h in history:
+            h["id"] = str(h["_id"])
+            del h["_id"]
+        return history
+    except Exception as e:
+        print(f"DB CHAT HISTORY FETCH FAILED: {e}")
+        return []
+
 @app.post("/chat")
 async def chat_with_file(data: Dict[str, Any]):
     try:
         question = data.get("question")
         context = data.get("context", "")
+        username = data.get("username", "anonymous")
+        session_id = data.get("session_id", "default_session")
         
         if not question:
             raise HTTPException(status_code=400, detail="Question is required")
@@ -458,6 +486,23 @@ async def chat_with_file(data: Dict[str, Any]):
         Provide a concise, expert answer."""
         
         response = call_llm(prompt)
+        
+        # Save to DB
+        chat_msg = {
+            "username": username,
+            "session_id": session_id,
+            "question": question,
+            "answer": response,
+            "timestamp": datetime.now().isoformat()
+        }
+        try:
+            await db.chat_history.insert_one(chat_msg)
+        except Exception as e:
+            print(f"DB SAVE CHAT ERROR: {e}")
+            
+        # Also backup locally
+        local_backup("chat_history_backup.json", chat_msg)
+        
         return {"answer": response}
     except Exception as e:
         print(f"CHAT ERROR: {e}")

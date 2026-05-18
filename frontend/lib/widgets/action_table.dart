@@ -37,38 +37,44 @@ class ActionDecisionTable extends StatelessWidget {
             ),
           ),
           const Divider(height: 1),
-          Table(
-            columnWidths: const {
-              0: FlexColumnWidth(3),
-              1: FlexColumnWidth(1.2),
-              2: FlexColumnWidth(1.2),
-              3: FlexColumnWidth(1.2),
-              4: FlexColumnWidth(1.5),
-              5: FlexColumnWidth(1.5),
-            },
-            children: [
-              TableRow(
-                decoration: BoxDecoration(color: AppColors.background.withValues(alpha: 0.5)),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: 800,
+              child: Table(
+                columnWidths: const {
+                  0: FlexColumnWidth(3),
+                  1: FlexColumnWidth(1.2),
+                  2: FlexColumnWidth(1.2),
+                  3: FlexColumnWidth(1.2),
+                  4: FlexColumnWidth(1.5),
+                  5: FlexColumnWidth(1.5),
+                },
                 children: [
-                  _buildHeaderCell(context, "ACTION CHAIN"),
-                  _buildHeaderCell(context, "OWNER"),
-                  _buildHeaderCell(context, "DEADLINE"),
-                  _buildHeaderCell(context, "SUCCESS %"),
-                  _buildHeaderCell(context, "URGENCY"),
-                  _buildHeaderCell(context, "STATUS"),
+                  TableRow(
+                    decoration: BoxDecoration(color: AppColors.background.withValues(alpha: 0.5)),
+                    children: [
+                      _buildHeaderCell(context, "ACTION CHAIN"),
+                      _buildHeaderCell(context, "OWNER"),
+                      _buildHeaderCell(context, "DEADLINE"),
+                      _buildHeaderCell(context, "SUCCESS %"),
+                      _buildHeaderCell(context, "URGENCY"),
+                      _buildHeaderCell(context, "STATUS"),
+                    ],
+                  ),
+                  ...plan.map((item) => TableRow(
+                    children: [
+                      _buildActionCell(context, item),
+                      _buildTextCell(context, item.owner),
+                      _buildTextCell(context, item.deadline),
+                      _buildProbabilityCell(context, item.successProbability),
+                      _buildUrgencyCell(context, item.urgency),
+                      _buildStatusCell(context, item.status),
+                    ],
+                  )),
                 ],
               ),
-              ...plan.map((item) => TableRow(
-                children: [
-                  _buildActionCell(context, item),
-                  _buildTextCell(context, item.owner),
-                  _buildTextCell(context, item.deadline),
-                  _buildProbabilityCell(context, item.successProbability),
-                  _buildUrgencyCell(context, item.urgency),
-                  _buildStatusCell(context, item.status),
-                ],
-              )),
-            ],
+            ),
           ),
           const SizedBox(height: 16),
         ],

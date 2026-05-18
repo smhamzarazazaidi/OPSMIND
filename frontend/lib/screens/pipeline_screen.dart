@@ -9,6 +9,7 @@ import '../widgets/reasoning_panel.dart';
 import '../widgets/trace_panel.dart';
 import '../widgets/chat_panel.dart';
 import '../widgets/active_sources_sidebar.dart';
+import '../widgets/horizontal_pipeline_stepper.dart';
 
 class PipelineScreen extends StatefulWidget {
   const PipelineScreen({super.key});
@@ -23,9 +24,158 @@ class _PipelineScreenState extends State<PipelineScreen> {
   }
 
   @override
+  @override
   Widget build(BuildContext context) {
     final provider = context.watch<PipelineProvider>();
     final bool isFailure = provider.logs.any((l) => l.status == 'error') && provider.currentStep < 8;
+    final bool isMobile = MediaQuery.of(context).size.width < 1100;
+
+    if (isMobile) {
+      return DefaultTabController(
+        length: 3,
+        child: Scaffold(
+          backgroundColor: AppColors.background,
+          drawer: Drawer(
+            backgroundColor: AppColors.background,
+            child: Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  color: AppColors.surface,
+                  child: SafeArea(
+                    bottom: false,
+                    child: Row(
+                      children: [
+                        Icon(LucideIcons.gitMerge, color: AppColors.accent2),
+                        const SizedBox(width: 12),
+                        Text("AGENT FLOW GRAPH", style: Theme.of(context).textTheme.titleMedium),
+                      ],
+                    ),
+                  ),
+                ),
+                const Expanded(child: AgentGraph()),
+              ],
+            ),
+          ),
+          body: SafeArea(
+            child: Column(
+              children: [
+                // Global Mission Header
+                _buildMissionHeader(context, provider, isFailure, isMobile: true),
+                
+                const HorizontalPipelineStepper(),
+                
+                Container(
+                  color: AppColors.surface,
+                  child: TabBar(
+                    indicatorColor: AppColors.accent2,
+                    labelColor: AppColors.accent2,
+                    unselectedLabelColor: AppColors.textSecondary,
+                    tabs: const [
+                      Tab(icon: Icon(LucideIcons.brainCircuit), text: "REASONING"),
+                      Tab(icon: Icon(LucideIcons.terminal), text: "EXECUTION"),
+                      Tab(icon: Icon(LucideIcons.database), text: "SOURCES"),
+                    ],
+                  ),
+                ),
+                
+                Expanded(
+                  child: TabBarView(
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.all(16.0),
+                        child: ReasoningPanel(),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.all(16.0),
+                        child: OpsMindTracePanel(),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: provider.rawInputData.isEmpty
+                            ? Center(
+                                child: Text("No active sources.", style: TextStyle(color: AppColors.textSecondary)),
+                              )
+                            : ListView.builder(
+                                itemCount: provider.rawInputData.length,
+                                itemBuilder: (context, index) {
+                                  final id = provider.rawInputData.keys.elementAt(index);
+                                  final content = provider.rawInputData[id]!;
+                                  
+                                  return Container(
+                                    margin: const EdgeInsets.only(bottom: 12),
+                                    padding: const EdgeInsets.all(16),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surface,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(color: AppColors.surfaceVariant),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Icon(
+                                              id == 'TEXT'
+                                                  ? LucideIcons.clipboardPaste
+                                                  : (id == 'PDF'
+                                                      ? LucideIcons.fileText
+                                                      : (id == 'CSV'
+                                                          ? LucideIcons.table
+                                                          : (id == 'NEWS'
+                                                              ? LucideIcons.newspaper
+                                                              : (id == 'API'
+                                                                  ? LucideIcons.activity
+                                                                  : (id == 'JSON'
+                                                                      ? LucideIcons.code
+                                                                      : (id == 'NOTES'
+                                                                          ? LucideIcons.penTool
+                                                                          : LucideIcons.file)))))),
+                                              color: AppColors.accent1,
+                                              size: 20,
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Text(
+                                                id,
+                                                style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppColors.textPrimary),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Text(
+                                          content,
+                                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                            color: AppColors.textSecondary,
+                                            height: 1.4,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          floatingActionButton: FloatingActionButton(
+            onPressed: () {
+              showDialog(
+                context: context,
+                builder: (context) => const Center(child: ChatPanel()),
+              );
+            },
+            backgroundColor: AppColors.accent2,
+            child: const Icon(LucideIcons.messageSquare, color: Colors.white),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -46,7 +196,9 @@ class _PipelineScreenState extends State<PipelineScreen> {
             child: Column(
               children: [
                 // Global Mission Header
-                _buildMissionHeader(context, provider, isFailure),
+                _buildMissionHeader(context, provider, isFailure, isMobile: false),
+                
+                const HorizontalPipelineStepper(),
                 
                 // CENTER & RIGHT PANELS
                 Expanded(
@@ -91,7 +243,7 @@ class _PipelineScreenState extends State<PipelineScreen> {
     );
   }
 
-  Widget _buildMissionHeader(BuildContext context, PipelineProvider provider, bool isFailure) {
+  Widget _buildMissionHeader(BuildContext context, PipelineProvider provider, bool isFailure, {required bool isMobile}) {
     final bool isDone = provider.currentStep >= 9;
     final double riskPct = (provider.metricsBefore?.riskScore ?? 0) * 100;
     final int healthPct = (provider.healthScore * 100).toInt();
@@ -105,6 +257,15 @@ class _PipelineScreenState extends State<PipelineScreen> {
         scrollDirection: Axis.horizontal,
         child: Row(
           children: [
+            if (isMobile) ...[
+              Builder(
+                builder: (ctx) => IconButton(
+                  icon: Icon(LucideIcons.gitMerge, color: AppColors.accent2),
+                  onPressed: () => Scaffold.of(ctx).openDrawer(),
+                ),
+              ),
+              const SizedBox(width: 8),
+            ],
             Icon(LucideIcons.activity, color: AppColors.accent2, size: 24),
             const SizedBox(width: 16),
             Column(
@@ -141,6 +302,7 @@ class _PipelineScreenState extends State<PipelineScreen> {
             _buildMetricBadge(context, 'RISK', '${riskPct.toStringAsFixed(0)}%', riskPct > 50 ? AppColors.error : AppColors.warning),
             const SizedBox(width: 12),
             _buildMetricBadge(context, 'HEALTH', '$healthPct%', AppColors.success),
+            const SizedBox.shrink(),
           ],
         ),
       ),

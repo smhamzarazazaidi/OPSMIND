@@ -20,6 +20,7 @@ class _OutcomeDashboardScreenState extends State<OutcomeDashboardScreen> {
   String? _executionLog;
 
   @override
+  @override
   Widget build(BuildContext context) {
     final provider = context.watch<PipelineProvider>();
     final before = provider.metricsBefore;
@@ -32,6 +33,7 @@ class _OutcomeDashboardScreenState extends State<OutcomeDashboardScreen> {
     final scr = provider.stateChangeRecord;
     final verdict = scr?['system_verdict'] as String? ?? 'UNKNOWN';
     final improvement = (scr?['delta']?['improvement_percentage'] ?? 0.0).toDouble();
+    final bool isMobile = MediaQuery.of(context).size.width < 768;
 
     Color verdictColor = verdict == 'RECOVERED'
         ? AppColors.success
@@ -56,171 +58,220 @@ class _OutcomeDashboardScreenState extends State<OutcomeDashboardScreen> {
         ),
         title: Text('EXECUTIVE MISSION REPORT', style: Theme.of(context).textTheme.labelLarge?.copyWith(letterSpacing: 2)),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 24),
-            child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  color: verdictColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: verdictColor.withValues(alpha: 0.4)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      verdict == 'RECOVERED' ? LucideIcons.shieldCheck : verdict == 'PARTIAL' ? LucideIcons.alertTriangle : LucideIcons.xCircle,
-                      color: verdictColor, size: 14,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(verdict, style: TextStyle(color: verdictColor, fontWeight: FontWeight.bold, letterSpacing: 2, fontSize: 12)),
-                  ],
+          if (!isMobile)
+            Padding(
+              padding: const EdgeInsets.only(right: 24),
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: verdictColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: verdictColor.withValues(alpha: 0.4)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        verdict == 'RECOVERED' ? LucideIcons.shieldCheck : verdict == 'PARTIAL' ? LucideIcons.alertTriangle : LucideIcons.xCircle,
+                        color: verdictColor, size: 14,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(verdict, style: TextStyle(color: verdictColor, fontWeight: FontWeight.bold, letterSpacing: 2, fontSize: 12)),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
       body: Row(
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(40),
+              padding: EdgeInsets.all(isMobile ? 16 : 40),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-            // ─── HEADER ───
-            FadeInDown(child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('OPERATIONAL OUTCOME', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.accent2, letterSpacing: 4)),
-                const SizedBox(height: 8),
-                Text('Autonomous Recovery Sequence Complete', style: Theme.of(context).textTheme.displayLarge?.copyWith(fontSize: 32)),
-              ],
-            )),
-            const SizedBox(height: 40),
-
-            // ─── HEALTH GAUGE ───
-            FadeInUp(
-              delay: const Duration(milliseconds: 200),
-              child: Container(
-                padding: const EdgeInsets.all(32),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: AppColors.surfaceVariant),
-                ),
-                child: Row(
-                  children: [
-                    GaugeChart(value: provider.healthScore, label: "Operational Health"),
-                    const SizedBox(width: 48),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text("SYSTEM VERDICT", style: Theme.of(context).textTheme.labelSmall?.copyWith(letterSpacing: 2, color: AppColors.textSecondary)),
-                          const SizedBox(height: 8),
-                          Text(
-                            verdict == "RECOVERED"
-                              ? "Operational Stability Restored. All critical risks mitigated."
-                              : "Partial Recovery achieved. Some manual oversight required.",
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 20),
-                          ),
-                          const SizedBox(height: 16),
-                          Row(
-                            children: [
-                              _buildVerdictBadge(verdict, verdictColor),
-                              const SizedBox(width: 12),
-                              _buildMiniStatBadge(context, "IMPROVEMENT", "+${improvement.toStringAsFixed(1)}%", AppColors.success),
-                              const SizedBox(width: 12),
-                              _buildMiniStatBadge(context, "RISK REDUCTION", "${(before.riskScore - after.riskScore).abs().toStringAsFixed(1)}pts", AppColors.success),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 40),
-
-            // ─── 1. BEFORE vs AFTER ───
-            _buildSectionHeader(context, '1. BEFORE vs AFTER METRICS', LucideIcons.arrowLeftRight),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(child: _buildMetricStateCard(context, 'BEFORE MISSION STATE', before, true)),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Column(
+                  // ─── HEADER ───
+                  FadeInDown(child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(LucideIcons.chevronsRight, color: AppColors.accent2, size: 28),
+                      Text('OPERATIONAL OUTCOME', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.accent2, letterSpacing: 4)),
                       const SizedBox(height: 8),
-                      _buildDeltaBadge(context, 'Risk', before.riskScore - after.riskScore, true),
-                      const SizedBox(height: 6),
-                      _buildDeltaBadge(context, 'Cost', after.costEfficiency - before.costEfficiency, false),
+                      Text('Autonomous Recovery Sequence Complete', style: Theme.of(context).textTheme.displayLarge?.copyWith(fontSize: isMobile ? 22 : 32)),
                     ],
+                  )),
+                  const SizedBox(height: 32),
+
+                  // ─── HEALTH GAUGE ───
+                  FadeInUp(
+                    delay: const Duration(milliseconds: 200),
+                    child: Container(
+                      padding: EdgeInsets.all(isMobile ? 16 : 32),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: AppColors.surfaceVariant),
+                      ),
+                      child: isMobile
+                          ? Column(
+                              children: [
+                                GaugeChart(value: provider.healthScore, label: "Operational Health"),
+                                const SizedBox(height: 24),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text("SYSTEM VERDICT", style: Theme.of(context).textTheme.labelSmall?.copyWith(letterSpacing: 2, color: AppColors.textSecondary)),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      verdict == "RECOVERED"
+                                        ? "Operational Stability Restored. All mitigated."
+                                        : "Partial Recovery achieved. Manual oversight required.",
+                                      style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 16),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 8,
+                                      children: [
+                                        _buildVerdictBadge(verdict, verdictColor),
+                                        _buildMiniStatBadge(context, "IMPROVEMENT", "+${improvement.toStringAsFixed(1)}%", AppColors.success),
+                                        _buildMiniStatBadge(context, "RISK REDUCTION", "${(before.riskScore - after.riskScore).abs().toStringAsFixed(1)}pts", AppColors.success),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            )
+                          : Row(
+                              children: [
+                                GaugeChart(value: provider.healthScore, label: "Operational Health"),
+                                const SizedBox(width: 48),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text("SYSTEM VERDICT", style: Theme.of(context).textTheme.labelSmall?.copyWith(letterSpacing: 2, color: AppColors.textSecondary)),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        verdict == "RECOVERED"
+                                          ? "Operational Stability Restored. All critical risks mitigated."
+                                          : "Partial Recovery achieved. Some manual oversight required.",
+                                        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 20),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      Row(
+                                        children: [
+                                          _buildVerdictBadge(verdict, verdictColor),
+                                          const SizedBox(width: 12),
+                                          _buildMiniStatBadge(context, "IMPROVEMENT", "+${improvement.toStringAsFixed(1)}%", AppColors.success),
+                                          const SizedBox(width: 12),
+                                          _buildMiniStatBadge(context, "RISK REDUCTION", "${(before.riskScore - after.riskScore).abs().toStringAsFixed(1)}pts", AppColors.success),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
                   ),
-                ),
-                Expanded(child: _buildMetricStateCard(context, 'AFTER MISSION STATE', after, false)),
-              ],
-            ),
-            const SizedBox(height: 48),
+                  const SizedBox(height: 32),
 
-            // ─── 2. INSIGHTS ───
-            if (provider.insights.isNotEmpty) ...[
-              _buildSectionHeader(context, '2. STRATEGIC INSIGHTS', LucideIcons.brainCircuit),
-              const SizedBox(height: 16),
-              ...provider.insights.take(4).map((ins) => _buildInsightRow(context, ins)),
-              const SizedBox(height: 48),
-            ],
+                  // ─── 1. BEFORE vs AFTER ───
+                  _buildSectionHeader(context, '1. BEFORE vs AFTER METRICS', LucideIcons.arrowLeftRight),
+                  const SizedBox(height: 16),
+                  isMobile
+                      ? Column(
+                          children: [
+                            _buildMetricStateCard(context, 'BEFORE MISSION STATE', before, true),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  _buildDeltaBadge(context, 'Risk Reduction', before.riskScore - after.riskScore, true),
+                                  const SizedBox(width: 12),
+                                  _buildDeltaBadge(context, 'Cost Efficiency', after.costEfficiency - before.costEfficiency, false),
+                                ],
+                              ),
+                            ),
+                            _buildMetricStateCard(context, 'AFTER MISSION STATE', after, false),
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            Expanded(child: _buildMetricStateCard(context, 'BEFORE MISSION STATE', before, true)),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Column(
+                                children: [
+                                  Icon(LucideIcons.chevronsRight, color: AppColors.accent2, size: 28),
+                                  const SizedBox(height: 8),
+                                  _buildDeltaBadge(context, 'Risk', before.riskScore - after.riskScore, true),
+                                  const SizedBox(height: 6),
+                                  _buildDeltaBadge(context, 'Cost', after.costEfficiency - before.costEfficiency, false),
+                                ],
+                              ),
+                            ),
+                            Expanded(child: _buildMetricStateCard(context, 'AFTER MISSION STATE', after, false)),
+                          ],
+                        ),
+                  const SizedBox(height: 32),
 
-            // ─── 3. CONTRADICTIONS ───
-            if (provider.contradictions.isNotEmpty) ...[
-              _buildSectionHeader(context, '3. CONTRADICTIONS RESOLVED', LucideIcons.gitMerge),
-              const SizedBox(height: 16),
-              ...provider.contradictions.map((c) => _buildContradictionRow(context, c)),
-              const SizedBox(height: 48),
-            ],
+                  // ─── 2. INSIGHTS ───
+                  if (provider.insights.isNotEmpty) ...[
+                    _buildSectionHeader(context, '2. STRATEGIC INSIGHTS', LucideIcons.brainCircuit),
+                    const SizedBox(height: 16),
+                    ...provider.insights.take(4).map((ins) => _buildInsightRow(context, ins)),
+                    const SizedBox(height: 32),
+                  ],
 
-            // ─── 4. ACTION PLAN WITH EXECUTE BUTTONS ───
-            _buildSectionHeader(context, '4. ACTION PLAN — EXECUTION SIMULATION', LucideIcons.listTodo),
-            const SizedBox(height: 16),
-            if (_executionLog != null) _buildExecutionReceipt(context),
-            const SizedBox(height: 12),
-            ...List.generate(provider.plan.length, (i) => _buildActionRow(context, provider.plan[i], i, provider)),
-            const SizedBox(height: 48),
+                  // ─── 3. CONTRADICTIONS ───
+                  if (provider.contradictions.isNotEmpty) ...[
+                    _buildSectionHeader(context, '3. CONTRADICTIONS RESOLVED', LucideIcons.gitMerge),
+                    const SizedBox(height: 16),
+                    ...provider.contradictions.map((c) => _buildContradictionRow(context, c)),
+                    const SizedBox(height: 32),
+                  ],
 
-            // ─── 5. CONSTRAINT VALIDATION ───
-            if (provider.constraints.isNotEmpty) ...[
-              _buildSectionHeader(context, '5. CONSTRAINT VALIDATION', LucideIcons.shieldCheck),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 12, runSpacing: 12,
-                children: provider.constraints.map((c) => _buildConstraintChip(context, c)).toList(),
-              ),
-              const SizedBox(height: 48),
-            ],
+                  // ─── 4. ACTION PLAN WITH EXECUTE BUTTONS ───
+                  _buildSectionHeader(context, '4. ACTION PLAN — EXECUTION SIMULATION', LucideIcons.listTodo),
+                  const SizedBox(height: 16),
+                  if (_executionLog != null) _buildExecutionReceipt(context),
+                  const SizedBox(height: 12),
+                  ...List.generate(provider.plan.length, (i) => _buildActionRow(context, provider.plan[i], i, provider)),
+                  const SizedBox(height: 32),
 
-            // ─── RETURN BUTTON ───
-            Center(
-              child: ElevatedButton.icon(
-                onPressed: () => Navigator.pushReplacementNamed(context, '/'),
-                icon: const Icon(LucideIcons.layoutDashboard),
-                label: const Text('RETURN TO MISSION CONTROL'),
-                style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 24)),
-              ),
-            ),
-            const SizedBox(height: 60),
-          ],
+                  // ─── 5. CONSTRAINT VALIDATION ───
+                  if (provider.constraints.isNotEmpty) ...[
+                    _buildSectionHeader(context, '5. CONSTRAINT VALIDATION', LucideIcons.shieldCheck),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 12, runSpacing: 12,
+                      children: provider.constraints.map((c) => _buildConstraintChip(context, c)).toList(),
+                    ),
+                    const SizedBox(height: 32),
+                  ],
+
+                  // ─── RETURN BUTTON ───
+                  Center(
+                    child: ElevatedButton.icon(
+                      onPressed: () => Navigator.pushReplacementNamed(context, '/'),
+                      icon: const Icon(LucideIcons.layoutDashboard),
+                      label: const Text('RETURN TO MISSION CONTROL'),
+                      style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 24)),
+                    ),
+                  ),
+                  const SizedBox(height: 60),
+                ],
               ),
             ),
           ),
           
           // FAR RIGHT: Persistent Active Sources
-          const ActiveSourcesSidebar(initiallyExpanded: false),
+          if (!isMobile) const ActiveSourcesSidebar(initiallyExpanded: false),
         ],
       ),
     );
@@ -359,6 +410,31 @@ class _OutcomeDashboardScreenState extends State<OutcomeDashboardScreen> {
         : action.urgency.toUpperCase() == 'MEDIUM'
             ? AppColors.warning
             : AppColors.success;
+    final bool isMobile = MediaQuery.of(context).size.width < 768;
+
+    final Widget executeBtn = isPending
+        ? ElevatedButton.icon(
+            onPressed: () {
+              provider.executeAction(index);
+              setState(() {
+                _executionReceiptAction = action.title;
+                _executionLog =
+                  '[${DateTime.now().toString().substring(11, 19)}] EXECUTING: ${action.title}\n'
+                  '[${DateTime.now().toString().substring(11, 19)}] Tool: ${action.tool}\n'
+                  '[${DateTime.now().toString().substring(11, 19)}] POST /api/v1/execute ... ${200 + index * 87}ms\n'
+                  '[${DateTime.now().toString().substring(11, 19)}] HTTP 200 OK\n'
+                  '[${DateTime.now().toString().substring(11, 19)}] Status: Pending → Executed\n'
+                  '[${DateTime.now().toString().substring(11, 19)}] Receipt: execution_log.json';
+              });
+            },
+            icon: const Icon(LucideIcons.play, size: 14),
+            label: const Text('EXECUTE PLAN', style: TextStyle(fontSize: 12)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.accent2,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            ),
+          )
+        : Icon(LucideIcons.checkCircle2, color: AppColors.success, size: 24);
 
     return FadeInUp(
       child: Container(
@@ -369,68 +445,88 @@ class _OutcomeDashboardScreenState extends State<OutcomeDashboardScreen> {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: isExecuted ? AppColors.success.withValues(alpha: 0.3) : AppColors.surfaceVariant),
         ),
-        child: Row(children: [
-          // Urgency tag
-          Container(
-            width: 6, height: 60,
-            decoration: BoxDecoration(color: urgencyColor, borderRadius: BorderRadius.circular(4)),
-          ),
-          const SizedBox(width: 14),
-          // Content
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(child: Text(action.title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 14))),
-              _buildTag(context, action.urgency.toUpperCase(), urgencyColor),
-              const SizedBox(width: 6),
-              if (isExecuted)
-                _buildTag(context, 'EXECUTED', AppColors.success)
-              else
-                _buildTag(context, action.status.toUpperCase(), AppColors.textSecondary),
-            ]),
-            const SizedBox(height: 6),
-            Text(action.description, style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.4), maxLines: 2, overflow: TextOverflow.ellipsis),
-            const SizedBox(height: 8),
-            Row(children: [
-              Icon(LucideIcons.user, size: 11, color: AppColors.textSecondary),
-              const SizedBox(width: 4),
-              Text(action.owner, style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 10)),
-              const SizedBox(width: 16),
-              Icon(LucideIcons.dollarSign, size: 11, color: AppColors.textSecondary),
-              const SizedBox(width: 4),
-              Text(action.cost, style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 10)),
-              const SizedBox(width: 16),
-              Icon(LucideIcons.calendar, size: 11, color: AppColors.textSecondary),
-              const SizedBox(width: 4),
-              Text(action.deadline, style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 10)),
-            ]),
-          ])),
-          const SizedBox(width: 16),
-          // Execute button
-          if (isPending)
-            ElevatedButton.icon(
-              onPressed: () {
-                provider.executeAction(index);
-                setState(() {
-                  _executionReceiptAction = action.title;
-                  _executionLog =
-                    '[${DateTime.now().toString().substring(11, 19)}] EXECUTING: ${action.title}\n'
-                    '[${DateTime.now().toString().substring(11, 19)}] Tool: ${action.tool}\n'
-                    '[${DateTime.now().toString().substring(11, 19)}] POST /api/v1/execute ... ${200 + index * 87}ms\n'
-                    '[${DateTime.now().toString().substring(11, 19)}] HTTP 200 OK\n'
-                    '[${DateTime.now().toString().substring(11, 19)}] Status: Pending → Executed\n'
-                    '[${DateTime.now().toString().substring(11, 19)}] Receipt: execution_log.json';
-                });
-              },
-              icon: const Icon(LucideIcons.play, size: 14),
-              label: const Text('EXECUTE PLAN', style: TextStyle(fontSize: 12)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.accent2,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              ),
-            )
-          else
-            Icon(LucideIcons.checkCircle2, color: AppColors.success, size: 24),
-        ]),
+        child: isMobile
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 12, height: 12,
+                        decoration: BoxDecoration(color: urgencyColor, shape: BoxShape.circle),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          action.title,
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 14),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(action.description, style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.4)),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _buildTag(context, action.urgency.toUpperCase(), urgencyColor),
+                      if (isExecuted)
+                        _buildTag(context, 'EXECUTED', AppColors.success)
+                      else
+                        _buildTag(context, action.status.toUpperCase(), AppColors.textSecondary),
+                      _buildTag(context, 'OWNER: ${action.owner}', AppColors.textSecondary),
+                      _buildTag(context, 'COST: ${action.cost}', AppColors.textSecondary),
+                      _buildTag(context, 'DEADLINE: ${action.deadline}', AppColors.textSecondary),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: executeBtn,
+                  ),
+                ],
+              )
+            : Row(children: [
+                // Urgency tag
+                Container(
+                  width: 6, height: 60,
+                  decoration: BoxDecoration(color: urgencyColor, borderRadius: BorderRadius.circular(4)),
+                ),
+                const SizedBox(width: 14),
+                // Content
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: Text(action.title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 14))),
+                    _buildTag(context, action.urgency.toUpperCase(), urgencyColor),
+                    const SizedBox(width: 6),
+                    if (isExecuted)
+                      _buildTag(context, 'EXECUTED', AppColors.success)
+                    else
+                      _buildTag(context, action.status.toUpperCase(), AppColors.textSecondary),
+                  ]),
+                  const SizedBox(height: 6),
+                  Text(action.description, style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.4), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    Icon(LucideIcons.user, size: 11, color: AppColors.textSecondary),
+                    const SizedBox(width: 4),
+                    Text(action.owner, style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 10)),
+                    const SizedBox(width: 16),
+                    Icon(LucideIcons.dollarSign, size: 11, color: AppColors.textSecondary),
+                    const SizedBox(width: 4),
+                    Text(action.cost, style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 10)),
+                    const SizedBox(width: 16),
+                    Icon(LucideIcons.calendar, size: 11, color: AppColors.textSecondary),
+                    const SizedBox(width: 4),
+                    Text(action.deadline, style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 10)),
+                  ]),
+                ])),
+                const SizedBox(width: 16),
+                executeBtn,
+              ]),
       ),
     );
   }
@@ -470,7 +566,7 @@ class _OutcomeDashboardScreenState extends State<OutcomeDashboardScreen> {
     IconData icon = status == 'PASS' ? LucideIcons.checkCircle2 : status == 'FAIL' ? LucideIcons.xCircle : LucideIcons.alertTriangle;
 
     return Container(
-      width: 340,
+      width: MediaQuery.of(context).size.width < 400 ? double.infinity : 340,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.05),
