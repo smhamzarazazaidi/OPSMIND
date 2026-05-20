@@ -150,7 +150,7 @@ class _InputSelectionScreenState extends State<InputSelectionScreen> {
     await Future.delayed(const Duration(milliseconds: 800));
     
     if (id == 'PDF' || id == 'CSV' || id == 'JSON') {
-       FilePickerResult? result = await FilePicker.platform.pickFiles();
+       FilePickerResult? result = await FilePicker.pickFiles();
        if (!mounted) return;
        if (result != null) {
          final file = result.files.first;
@@ -183,7 +183,7 @@ class _InputSelectionScreenState extends State<InputSelectionScreen> {
            setState(() => _uploadStates[id]['progress'] = 1.0);
          }
        } else {
-         setState(() => _uploadStates.remove(id));
+         setState(() { _uploadStates.remove(id); });
        }
     } else {
        // Catch-all for any other source types to ensure they are handled or ignored
@@ -256,7 +256,7 @@ class _InputSelectionScreenState extends State<InputSelectionScreen> {
               color: AppColors.surface,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
+                  color: Colors.black.withOpacity(0.1),
                   blurRadius: 10,
                   offset: const Offset(0, -2),
                 )
