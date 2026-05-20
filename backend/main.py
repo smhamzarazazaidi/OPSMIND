@@ -31,9 +31,13 @@ IN_MEMORY_USERS = {}
 IN_MEMORY_HISTORY = []
 
 # Local Backup Configuration
-BACKUP_DIR = "data"
-if not os.path.exists(BACKUP_DIR):
-    os.makedirs(BACKUP_DIR)
+# Vercel serverless has a read-only filesystem, so wrap directory creation in a try-catch block
+BACKUP_DIR = "/tmp" if os.environ.get("VERCEL") else "data"
+try:
+    if not os.path.exists(BACKUP_DIR):
+        os.makedirs(BACKUP_DIR)
+except Exception as e:
+    print(f"BACKUP DIR CREATION WARNING: {e}")
 
 def local_backup(filename, data):
     filepath = os.path.join(BACKUP_DIR, filename)

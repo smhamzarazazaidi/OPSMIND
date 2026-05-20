@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'dart:async';
 import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart';
 
 class MetricState {
   final double riskScore;
@@ -205,10 +206,24 @@ class PipelineProvider with ChangeNotifier {
   int _currentStep = -1;
   int get currentStep => _currentStep;
 
+  // TODO: Set this to your deployed backend URL when ready (e.g. 'https://opsmind-backend.onrender.com')
+  static const String _deployedBackendUrl = '';
+
+  String get apiBaseUrl {
+    if (_deployedBackendUrl.isNotEmpty) {
+      return _deployedBackendUrl;
+    }
+    if (kIsWeb) {
+      final uri = Uri.base;
+      return '${uri.scheme}://${uri.host}:8080';
+    }
+    return 'http://localhost:8080';
+  }
+
   Future<bool> signup(String username, String password) async {
     try {
       final response = await http.post(
-        Uri.parse('http://localhost:8080/auth/signup'),
+        Uri.parse('$apiBaseUrl/auth/signup'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'username': username, 'password': password}),
       );
@@ -221,7 +236,7 @@ class PipelineProvider with ChangeNotifier {
   Future<bool> login(String username, String password) async {
     try {
       final response = await http.post(
-        Uri.parse('http://localhost:8080/auth/login'),
+        Uri.parse('$apiBaseUrl/auth/login'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'username': username, 'password': password}),
       );
@@ -242,7 +257,7 @@ class PipelineProvider with ChangeNotifier {
     final activeUser = _username ?? 'anonymous';
     try {
       final response = await http.get(
-        Uri.parse('http://localhost:8080/history?username=$activeUser'),
+        Uri.parse('$apiBaseUrl/history?username=$activeUser'),
       );
       if (response.statusCode == 200) {
         _history = jsonDecode(response.body);
@@ -311,7 +326,7 @@ class PipelineProvider with ChangeNotifier {
       notifyListeners();
 
       final response = await http.post(
-        Uri.parse('http://localhost:8080/pipeline/process'),
+        Uri.parse('$apiBaseUrl/pipeline/process'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'source': 'manual_trigger',
@@ -449,7 +464,7 @@ class PipelineProvider with ChangeNotifier {
     final activeSession = _currentSessionId ?? 'default_session';
     try {
       final response = await http.get(
-        Uri.parse('http://localhost:8080/chat/history?username=$activeUser&session_id=$activeSession'),
+        Uri.parse('$apiBaseUrl/chat/history?username=$activeUser&session_id=$activeSession'),
       );
       if (response.statusCode == 200) {
         final List<dynamic> raw = jsonDecode(response.body);
@@ -477,7 +492,7 @@ class PipelineProvider with ChangeNotifier {
       context += "Raw Data Context: $_rawInputData";
 
       final response = await http.post(
-        Uri.parse('http://localhost:8080/chat'),
+        Uri.parse('$apiBaseUrl/chat'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'question': question,

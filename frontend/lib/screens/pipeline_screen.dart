@@ -163,6 +163,29 @@ class _PipelineScreenState extends State<PipelineScreen> {
               ],
             ),
           ),
+          bottomNavigationBar: (provider.currentStep >= 8)
+              ? Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    border: Border(top: BorderSide(color: AppColors.surfaceVariant)),
+                  ),
+                  child: SafeArea(
+                    child: ElevatedButton.icon(
+                      onPressed: () => Navigator.pushNamed(context, '/outcome'),
+                      icon: const Icon(LucideIcons.barChart3, size: 16),
+                      label: const Text('VIEW FINAL OUTCOME'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.success,
+                        minimumSize: const Size(double.infinity, 48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              : null,
           floatingActionButton: FloatingActionButton(
             onPressed: () {
               showDialog(
@@ -282,7 +305,7 @@ class _PipelineScreenState extends State<PipelineScreen> {
               ],
             ),
             const SizedBox(width: 32),
-            if (isDone || provider.currentStep >= 8)
+            if ((isDone || provider.currentStep >= 8) && !isMobile)
               FadeInRight(
                 child: Padding(
                   padding: const EdgeInsets.only(right: 24),
