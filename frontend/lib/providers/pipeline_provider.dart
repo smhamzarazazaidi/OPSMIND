@@ -207,7 +207,7 @@ class PipelineProvider with ChangeNotifier {
   int get currentStep => _currentStep;
 
   // TODO: Set this to your deployed backend URL when ready (e.g. 'https://opsmind-backend.onrender.com')
-  static const String _deployedBackendUrl = '';
+  static const String _deployedBackendUrl = 'https://opsmind-nine.vercel.app';
 
   String get apiBaseUrl {
     if (_deployedBackendUrl.isNotEmpty) {
